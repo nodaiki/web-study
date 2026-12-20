@@ -1,0 +1,11 @@
+services:
+  web:
+    build: .
+    container_name: web-study
+    ports:
+      - "${PORT:-5173}:5173" # あなたのPCの5173番 → コンテナの5173番（PORT=5174 などで変更可）
+    volumes:
+      - ./:/app            # PCのフォルダをコンテナに共有（保存するとすぐ反映される）
+      - /app/node_modules  # node_modules はコンテナ側のものを使う
+    environment:
+      - WATCH_POLLING=true # Docker越しでもファイル変更を検知できるようにする
