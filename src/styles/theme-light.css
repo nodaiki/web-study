@@ -1,0 +1,175 @@
+/* ===================================================
+   ライトテーマ（白ベース）
+   global.css / web.css の「色だけ」を上書きします。
+   コードエディタ・コンソール・ブラウザのバーは黒いまま（コードが読みやすいため）
+   =================================================== */
+
+:root {
+  --bg: #f5f6fb;
+  --bg-2: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #f0f1f8;
+  --border: #e2e4ef;
+  --border-2: #cdd1e2;
+
+  --text: #1d2033;
+  --text-2: #464b66;
+  --text-3: #767b96;
+
+  /* 白い背景の上でも読める、少し濃いめのアクセント */
+  --violet: #6a48f5;
+  --cyan: #0e8fb0;
+  --pink: #d6337f;
+  --yellow: #b7791f;
+  --green: #0f9b6e;
+  --orange: #e0610e;
+  --grad: linear-gradient(120deg, #6a48f5, #0e8fb0);
+  color-scheme: light;
+}
+
+/* ---------- 黒いまま残す部分：中では暗い配色の変数を使う ---------- */
+.code, .ed, .console, .tag-anat__code, .browser__bar, .event-log, .apic__body textarea {
+  --text: #eceaf6;
+  --text-2: #a9a6c2;
+  --text-3: #6f6c8a;
+  --surface: rgba(255, 255, 255, 0.035);
+  --surface-2: rgba(255, 255, 255, 0.06);
+  --border: rgba(255, 255, 255, 0.08);
+  --border-2: rgba(255, 255, 255, 0.16);
+  --violet: #8b6cff;
+  --cyan: #22d3ee;
+  --pink: #f472b6;
+  --yellow: #facc15;
+  --green: #34d399;
+  --orange: #fb923c;
+  color-scheme: dark;
+}
+.code, .ed, .console { border-color: #23263a; box-shadow: 0 14px 34px -22px rgba(20, 22, 50, 0.55); }
+.code code, .ed code, .console code { color: #d6ccff; background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.1); }
+
+/* ---------- 全体 ---------- */
+body::before {
+  background-image:
+    linear-gradient(rgba(30, 35, 80, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(30, 35, 80, 0.045) 1px, transparent 1px);
+}
+.bg-orbs span { opacity: 0.16; }
+.bg-orbs span:nth-child(2) { opacity: 0.1; }
+.bg-orbs span:nth-child(3) { opacity: 0.08; }
+
+code, kbd { color: #5a3bd6; background: #f1eeff; border-color: #e1dbff; }
+::selection { background: rgba(106, 72, 245, 0.22); }
+* { scrollbar-color: rgba(30, 35, 80, 0.22) transparent; }
+::-webkit-scrollbar-thumb { background: rgba(30, 35, 80, 0.2); }
+::-webkit-scrollbar-thumb:hover { background-color: rgba(30, 35, 80, 0.32); }
+
+.card { background: #fff; box-shadow: 0 10px 30px -22px rgba(30, 35, 80, 0.35); }
+
+/* ---------- サイドバー ---------- */
+.sidebar { background: rgba(255, 255, 255, 0.92); box-shadow: 4px 0 24px -18px rgba(30, 35, 80, 0.4); }
+@media (max-width: 860px) { .sidebar { background: rgba(255, 255, 255, 0.97); } }
+.brand__logo { background: linear-gradient(135deg, #f0ecff, #e6f7fb); color: var(--violet); box-shadow: 0 6px 18px -10px var(--violet); }
+.nav__item.is-active { background: linear-gradient(90deg, rgba(106, 72, 245, 0.12), rgba(14, 143, 176, 0.05)); box-shadow: inset 0 0 0 1px rgba(106, 72, 245, 0.28); }
+.nav__group--frontend { color: #c2570c; }
+.nav__group--backend { color: #0b7895; }
+.nav__group--goal { color: #c02a70; }
+.scrim { background: rgba(20, 22, 50, 0.35); }
+
+/* ---------- 見出し・ボタン（白文字にして読みやすく） ---------- */
+.page-header__title { background: linear-gradient(180deg, #1d2033 35%, #5440b8); -webkit-background-clip: text; background-clip: text; }
+.btn--primary, .seg button.is-active, .run-btn, .checkpoint__badge, .checkpoint__clear,
+.checkpoint__tasks li.is-done .checkpoint__tick, .nav__check.is-done, .start-note__n,
+.flex-lab__item, .road-card__num { color: #fff; }
+.btn--ghost { background: #fff; }
+.tag { color: #5a3bd6; background: #f1eeff; border-color: #ddd5ff; }
+.tag--soft { color: var(--text-2); background: var(--surface-2); border-color: var(--border); }
+.chip-btn { background: #fff; }
+
+/* ---------- 00 ホーム ---------- */
+.float-chip { background: rgba(255, 255, 255, 0.92); box-shadow: 0 6px 18px -10px rgba(30, 35, 80, 0.4); }
+.stack-card { box-shadow: 0 24px 50px -24px rgba(30, 35, 80, 0.45); background-color: #fff; color: var(--text); }
+.resto__node, .how-card, .road-card, .job, .status-card, .url-legend, .recap__item,
+.crud-map__item, .server-note, .steps3__item, .lesson, .sql-step, .rest__row,
+.catalog__item, .cmd, .trace__step, .term { background: #fff; }
+
+/* ---------- チェックポイント ---------- */
+.checkpoint {
+  background:
+    radial-gradient(circle at 100% 0%, rgba(245, 180, 40, 0.14), transparent 45%),
+    linear-gradient(160deg, #fffdf5, #f7f4ff);
+  border-color: rgba(214, 160, 30, 0.45);
+  box-shadow: 0 30px 60px -44px rgba(180, 120, 20, 0.6);
+}
+.checkpoint__tasks li { background: #fff; }
+.checkpoint__tasks li.is-done { background: #ecfdf5; }
+
+/* ---------- クイズ ---------- */
+.quiz__q { background: #fff; }
+.quiz__opt { background: #fff; }
+.quiz__opt.is-correct { background: #e7f9f1; color: #087453; }
+.quiz__opt.is-wrong { background: #fdecec; color: #b42323; border-color: #ef8a8a; }
+.quiz__explain.is-correct { color: #087453; }
+.quiz__explain.is-wrong { color: #b42323; }
+
+/* ---------- 入力欄 ---------- */
+.url-anat__input input, .event-try input, .search, .apic__bar { background: #fff; }
+.apic__bar select { background: #fff; }
+.apic__bar select option { background: #fff; color: var(--text); }
+
+/* ---------- メソッド・ステータス ---------- */
+.m { background: var(--surface-2); }
+.m--get { color: #0f8a4c; background: #e6f7ee; }
+.m--post { color: #a16207; background: #fdf3d8; }
+.m--patch, .m--put { color: #6a48f5; background: #efebff; }
+.m--delete { color: #c62828; background: #fdeaea; }
+.status.is-2xx { color: #0f8a4c; background: #e6f7ee; }
+.status.is-3xx { color: #0b7895; background: #e3f5fa; }
+.status.is-4xx { color: #a16207; background: #fdf3d8; }
+.status.is-5xx { color: #c62828; background: #fdeaea; }
+
+/* ---------- SQL・表 ---------- */
+.sql-error { color: #a12020; background: #fdeeee; border-color: #f3b8b8; }
+.sql-ok { color: #087453; background: #e9f9f2; border-color: #a9e6cd; }
+.rtable { background: #fff; }
+.rtable__cap { background: var(--surface-2); }
+.rtable th { background: #eef8fb; color: #0b7895; }
+.rtable td.is-num { color: #b42a6b; }
+.rtable tbody tr:hover { background: #f7f8fc; }
+.anat-table { background: #fff; }
+.anat-table__name { background: var(--surface-2); }
+.anat-table--column .is-col { background: #fdf3d0; color: #8a5a00; }
+.anat-table--row tr.is-row td { background: #e3f8ee; color: #087453; }
+.anat-table--pk .is-pk { background: #fce7f1; color: #b42a6b; }
+
+/* ---------- 01〜03 ---------- */
+.url-piece { color: color-mix(in srgb, var(--c) 85%, black); }
+.url-piece.is-hover { background: color-mix(in srgb, var(--c) 14%, transparent); }
+.cs-node { background: #fff; box-shadow: 0 10px 24px -18px rgba(30, 35, 80, 0.4); }
+.tag-anat__desc { background: #f4f2ff; }
+.tag-anat__p { color: color-mix(in srgb, var(--c) 70%, white); }
+.render-box, .tag-anat__render, .sel-demo__list { box-shadow: inset 0 0 0 1px var(--border); }
+.dom-tree__text { color: #15803d; }
+.dom-tree__tag { background: #fce7f1; }
+.dom-tree__attr { color: #a16207; }
+.catalog__item.is-active { background: #fdf0f6; }
+.flex-lab__stage { background: #f6f3ff; }
+
+/* ---------- 04〜06 ---------- */
+.lesson.is-open { border-color: rgba(214, 160, 30, 0.5); box-shadow: 0 14px 30px -24px rgba(180, 120, 20, 0.6); }
+.lesson__try { background: #ecfaf4; border-color: #b8eacf; }
+.cmd.is-active { background: #fdf0f6; }
+.event-try__hover:hover { background: #fdf0f6; }
+.event-log__item { color: #d7d5ea; }
+.endpoint-list { background: #fff; }
+
+/* ---------- 07〜09 ---------- */
+.server-ide__client { background: #fff; }
+.rest__row.is-active { background: #f2eeff; }
+.sql-step.is-active { background: #e9f7fb; }
+.arch { background: #fff; }
+.arch__node { background: var(--surface-2); }
+.arch__lane span { color: var(--text-3); }
+.trace__step.is-active { background: #fdf6e3; }
+.render-step { background: #fdf0f6; border-color: #f5c3da; }
+.srv-dot--running { background: #16a34a; box-shadow: 0 0 8px #16a34a; }
+.hint { background: #fff; }
