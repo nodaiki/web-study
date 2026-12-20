@@ -531,3 +531,17 @@
   .endpoint span { grid-column: 2; }
   .rest__row { grid-template-columns: 64px 1fr; }
 }
+
+/* ---------- 日本語の改行：単語の途中で折り返さない ----------
+   word-break: auto-phrase … 文節（「データベースの」「バックエンドまで」など）の切れ目でだけ改行する
+   text-wrap: pretty … 最後の行に1〜2文字だけ残る「泣き別れ」を防ぐ
+   overflow-wrap … それでも入りきらないときだけ、最後の手段として途中で折る */
+body {
+  word-break: auto-phrase;
+  line-break: strict;
+  overflow-wrap: break-word;
+}
+p, li, small, .callout__body, .flow__detail, .quiz__explain { text-wrap: pretty; }
+h1, h2, h3, h4 { text-wrap: balance; }
+/* コードは改行ルールを変えない */
+pre, code, textarea, input, .code, .ed, .console { word-break: normal; line-break: auto; text-wrap: wrap; }
