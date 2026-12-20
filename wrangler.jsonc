@@ -1,0 +1,10 @@
+// Cloudflare Workers の設定ファイル（GitHub Actions からのデプロイで使う）
+{
+  // 公開先の Worker 名（https://web-study.<アカウント>.workers.dev）
+  "name": "web-study",
+  "compatibility_date": "2026-11-01",
+  // npm run build で作られた dist/ の中身を、そのまま静的ファイルとして配信する
+  "assets": {
+    "directory": "./dist"
+  }
+}

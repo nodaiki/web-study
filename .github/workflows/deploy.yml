@@ -1,0 +1,58 @@
+# main に push されたら、ビルドして Cloudflare Workers に公開する
+# 必要な Secrets（GitHub の Settings → Secrets and variables → Actions）
+#   CLOUDFLARE_API_TOKEN  … Cloudflare で発行した API トークン
+#   CLOUDFLARE_ACCOUNT_ID … Cloudflare のアカウント ID
+name: Deploy to Cloudflare
+
+on:
+  push:
+    branches: [main]
+  pull_request:        # PR ではビルドの確認だけ（公開はしない）
+  workflow_dispatch:   # Actions の画面から手動でも実行できる
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Build
+        run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist
+
+  deploy:
+    name: Deploy
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ steps.deploy.outputs.deployment-url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - name: Deploy to Cloudflare Workers
+        id: deploy
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: deploy
+      - name: Summary
+        run: echo "### 🚀 公開しました：${{ steps.deploy.outputs.deployment-url }}" >> "$GITHUB_STEP_SUMMARY"
