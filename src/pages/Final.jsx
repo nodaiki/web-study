@@ -11,6 +11,7 @@ import { handleMockRequest } from '../lib/mockApi.js'
 import { useProgress } from '../lib/progress.js'
 import { useRelease } from '../lib/releases.js'
 import { useTeacher } from '../lib/teacher.js'
+import { NoPasteContext } from '../lib/noPaste.js'
 import { routes } from '../routes.js'
 import { isValidId, makeCode, normalizeId, randomPart } from '../lib/completionCode.js'
 import { FINAL_KEY, useFinalStore } from '../lib/finalStore.js'
@@ -490,35 +491,38 @@ export default function Final() {
   const issued = !!(data.sid && data.random)
 
   return (
-    <div>
-      <PageHeader
-        num="10"
-        eyebrow="Final Mission"
-        title="最終課題"
-        lead="これまで学んだことを使う、5つの問題です。コードはほとんど用意してあるので、大事なところだけを自分で打ちます。全部クリアすると完了コードが発行され、このページから提出できます。クリアした問題は保存されます（書いたコードは、ページを離れると元に戻ります）。"
-      />
+    // この中のコードを書く欄では、貼り付け・コピーができない
+    <NoPasteContext.Provider value={true}>
+      <div>
+        <PageHeader
+          num="10"
+          eyebrow="Final Mission"
+          title="最終課題"
+          lead="これまで学んだことを使う、5つの問題です。コードはほとんど用意してあるので、大事なところだけを自分で打ちます。この課題ではコピー・貼り付けは使えません。ヒントを見ながら自分で打ってみよう。全部クリアすると完了コードが発行され、このページから提出できます。クリアした問題は保存されます（書いたコードは、ページを離れると元に戻ります）。"
+        />
 
-      {remaining.length > 0 && (
-        <Callout type="info" title="まだクリアしていないチェックポイントがあります">
-          このまま挑戦できますが、困ったら復習しよう：
-          {remaining.map((r) => <span key={r.path}> <a className="final-link" href={`#${r.path}`}>{r.num} {r.label}</a></span>)}
-        </Callout>
-      )}
-      {saveFailed && (
-        <Callout type="warn">この端末には記録を保存できません。ページを閉じる前に、完了コードを提出するか控えてください。</Callout>
-      )}
+        {remaining.length > 0 && (
+          <Callout type="info" title="まだクリアしていないチェックポイントがあります">
+            このまま挑戦できますが、困ったら復習しよう：
+            {remaining.map((r) => <span key={r.path}> <a className="final-link" href={`#${r.path}`}>{r.num} {r.label}</a></span>)}
+          </Callout>
+        )}
+        {saveFailed && (
+          <Callout type="warn">この端末には記録を保存できません。ページを閉じる前に、完了コードを提出するか控えてください。</Callout>
+        )}
 
-      <Checkpoint id="/final" title="5つの問題をすべてクリアしよう" tasks={TASKS.map((t) => ({ label: t.label, done: done(t.key) }))}>
-        <PageTask done={done('page')} onClear={clear('page')} />
-        <JsTask done={done('js')} onClear={clear('js')} />
-        <DomTask done={done('dom')} onClear={clear('dom')} />
-        <ApiTask done={done('api')} onClear={clear('api')} />
-        <SqlTask done={done('sql')} onClear={clear('sql')} />
-      </Checkpoint>
+        <Checkpoint id="/final" title="5つの問題をすべてクリアしよう" tasks={TASKS.map((t) => ({ label: t.label, done: done(t.key) }))}>
+          <PageTask done={done('page')} onClear={clear('page')} />
+          <JsTask done={done('js')} onClear={clear('js')} />
+          <DomTask done={done('dom')} onClear={clear('dom')} />
+          <ApiTask done={done('api')} onClear={clear('api')} />
+          <SqlTask done={done('sql')} onClear={clear('sql')} />
+        </Checkpoint>
 
-      {/* 発行済みのコードは、ロックや進捗リセットのあとでも確認できる */}
-      {(issued || ((released || teacher) && allDone)) && <CodePanel key={`${data.sid}-${data.random}`} data={data} update={update} onRejected={refresh} />}
-      <ForgetFinal />
-    </div>
+        {/* 発行済みのコードは、ロックや進捗リセットのあとでも確認できる */}
+        {(issued || ((released || teacher) && allDone)) && <CodePanel key={`${data.sid}-${data.random}`} data={data} update={update} onRejected={refresh} />}
+        <ForgetFinal />
+      </div>
+    </NoPasteContext.Provider>
   )
 }
