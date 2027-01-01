@@ -79,7 +79,7 @@ export default function Glossary() {
   return (
     <div>
       <PageHeader
-        num="10"
+        num="11"
         eyebrow="Glossary"
         title="用語集"
         lead="カタカナやアルファベットの用語が多くて大変…そんなときはここで検索。ひらがなの読みでも探せます。"

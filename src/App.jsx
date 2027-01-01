@@ -21,14 +21,20 @@ function useHashPath() {
 
 // チェックポイントをクリアしたページを localStorage に記録する
 function usePassed() {
-  const [passed, setPassed] = useState(
-    () => new Set(JSON.parse(localStorage.getItem('ws-checks') || '[]')),
-  )
+  const [passed, setPassed] = useState(() => {
+    // 保存した内容が壊れていても、画面は表示する
+    try {
+      const saved = JSON.parse(localStorage.getItem('ws-checks') || '[]')
+      return new Set(Array.isArray(saved) ? saved : [])
+    } catch {
+      return new Set()
+    }
+  })
   const markPassed = useCallback((id) => {
     setPassed((prev) => {
       if (prev.has(id)) return prev
       const next = new Set(prev).add(id)
-      localStorage.setItem('ws-checks', JSON.stringify([...next]))
+      try { localStorage.setItem('ws-checks', JSON.stringify([...next])) } catch { /* 保存できなくても続ける */ }
       return next
     })
   }, [])

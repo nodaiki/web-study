@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'" />
+    <title>提出の一覧（先生用）</title>
+    <link rel="stylesheet" href="/admin.css" />
+  </head>
+  <body>
+    <main>
+      <h1>提出の一覧（先生用）</h1>
+      <p id="message" role="status"></p>
+
+      <form id="login" hidden>
+        <label>パスワード <input id="password" type="password" autocomplete="current-password" required /></label>
+        <button>ログイン</button>
+      </form>
+
+      <section id="panel" hidden>
+        <div class="bar">
+          <input id="search" placeholder="番号で検索" autocomplete="off" />
+          <span id="count"></span>
+          <button id="reload" type="button">更新</button>
+          <a href="/api/admin/export.csv">CSV を書き出す（全件）</a>
+          <button id="logout" type="button">ログアウト</button>
+        </div>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr><th>番号</th><th>完了コード</th><th>提出日時</th><th>重複</th><th></th></tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+    <script src="/admin.js"></script>
+  </body>
+</html>

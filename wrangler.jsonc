@@ -3,8 +3,30 @@
   // 公開先の Worker 名（https://web-study.<アカウント>.workers.dev）
   "name": "web-study",
   "compatibility_date": "2026-11-01",
+  // 提出を受け付ける API と、先生用の管理 API
+  "main": "worker/index.js",
   // npm run build で作られた dist/ の中身を、そのまま静的ファイルとして配信する
   "assets": {
-    "directory": "./dist"
-  }
+    "directory": "./dist",
+    "binding": "ASSETS",
+    // /api/ で始まる URL だけ、先に Worker で処理する
+    "run_worker_first": ["/api/*"]
+  },
+  // 提出を保存するデータベース
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "web-study",
+      // `npx wrangler@4 d1 create web-study` で作ったデータベースの ID（秘密の値ではありません）
+      "database_id": "ce8624a6-6441-4700-ab4f-9261131eeb62",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // 短時間の大量アクセスを止める（period は 10 か 60 秒だけ）
+  "ratelimits": [
+    // ログイン：同じ IP から 60 秒に 5 回まで
+    { "name": "LOGIN_LIMITER", "namespace_id": "71001", "simple": { "limit": 5, "period": 60 } },
+    // 提出：学校は全員が同じ IP になりやすいので、多めに
+    { "name": "SUBMIT_LIMITER", "namespace_id": "71002", "simple": { "limit": 120, "period": 60 } }
+  ]
 }

@@ -1,0 +1,170 @@
+// 最終課題の提出 API と、先生用の管理 API
+import { isValidId, normalizeId, verifyCode } from '../src/lib/completionCode.js'
+
+const COOKIE = 'admin_session'
+const SESSION_SECONDS = 8 * 60 * 60
+const encoder = new TextEncoder()
+
+const json = (body, status = 200, headers = {}) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers },
+  })
+const fail = (status, error) => json({ ok: false, error }, status)
+
+// JSON の本文を読む（大きすぎる・形がおかしいときは null）
+async function readJson(request) {
+  if (!request.headers.get('content-type')?.startsWith('application/json')) return null
+  if (Number(request.headers.get('content-length')) > 1000) return null
+  const text = await request.text()
+  if (text.length > 1000) return null
+  try {
+    const data = JSON.parse(text)
+    return data && typeof data === 'object' ? data : null
+  } catch {
+    return null
+  }
+}
+
+// 制限の設定がないときは、通さない
+async function allowed(limiter, request) {
+  if (!limiter) return false
+  const { success } = await limiter.limit({ key: request.headers.get('cf-connecting-ip') || 'local' })
+  return success
+}
+
+/* ───────── 認証 ───────── */
+const sha256 = (text) => crypto.subtle.digest('SHA-256', encoder.encode(text))
+
+// 長さをそろえてから、一定時間で比べる
+async function safeEqual(a, b) {
+  const [x, y] = await Promise.all([sha256(a), sha256(b)])
+  return crypto.subtle.timingSafeEqual(x, y)
+}
+
+async function sign(secret, message) {
+  const key = await crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
+  const mac = await crypto.subtle.sign('HMAC', key, encoder.encode(message))
+  return [...new Uint8Array(mac)].map((b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+const cookie = (value, maxAge) =>
+  `${COOKIE}=${value}; Path=/api/admin; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Strict`
+
+async function loggedIn(request, env) {
+  if (!env.ADMIN_PASSWORD) return false
+  const value = request.headers.get('cookie')?.match(/(?:^|;\s*)admin_session=([^;]*)/)?.[1]
+  const [expires, mac] = (value || '').split('.')
+  if (!mac || !(Number(expires) > Date.now())) return false
+  return safeEqual(mac, await sign(env.ADMIN_PASSWORD, `session:${expires}`))
+}
+
+async function login(request, env) {
+  if (!env.ADMIN_PASSWORD) return fail(503, 'パスワードが設定されていないため、ログインできません（secret の ADMIN_PASSWORD を設定してください）')
+  if (!(await allowed(env.LOGIN_LIMITER, request))) return fail(429, '試した回数が多すぎます。1分ほど待ってください')
+  const body = await readJson(request)
+  if (typeof body?.password !== 'string' || !(await safeEqual(body.password, env.ADMIN_PASSWORD))) {
+    await new Promise((r) => setTimeout(r, 1000))
+    return fail(401, 'パスワードが違います')
+  }
+  const expires = Date.now() + SESSION_SECONDS * 1000
+  const value = `${expires}.${await sign(env.ADMIN_PASSWORD, `session:${expires}`)}`
+  return json({ ok: true }, 200, { 'set-cookie': cookie(value, SESSION_SECONDS) })
+}
+
+/* ───────── 提出（生徒用） ───────── */
+async function submit(request, env) {
+  if (!(await allowed(env.SUBMIT_LIMITER, request))) return fail(429, '混み合っています。少し待ってから、もう一度送ってください')
+  const body = await readJson(request)
+  const { studentId, code } = body || {}
+  if (typeof studentId !== 'string' || typeof code !== 'string' || studentId.length > 40 || code.length > 40 || !isValidId(studentId)) {
+    return fail(400, '番号かコードの形が正しくありません')
+  }
+  const checked = verifyCode(studentId, code)
+  if (!checked.ok) return fail(400, checked.reason)
+  await env.DB.prepare('INSERT INTO submissions (student_id, code) VALUES (?, ?) ON CONFLICT (student_id, code) DO NOTHING')
+    .bind(normalizeId(studentId), checked.code)
+    .run()
+  // ほかの人の提出がわかる情報は返さない
+  return json({ ok: true })
+}
+
+/* ───────── 一覧・書き出し（先生用） ───────── */
+// 同じ番号の提出が2件以上／同じ乱数（コードの中央8文字）が違う番号で出ている、に印を付ける
+async function listSubmissions(env) {
+  const { results } = await env.DB.prepare(
+    `SELECT id, student_id, code, submitted_at,
+       COUNT(*) OVER (PARTITION BY student_id) > 1 AS dup_id,
+       MIN(student_id) OVER (PARTITION BY substr(code, 4, 8))
+         <> MAX(student_id) OVER (PARTITION BY substr(code, 4, 8)) AS dup_code
+     FROM submissions ORDER BY submitted_at DESC, id DESC`,
+  ).all()
+  return results.map((r) => ({
+    id: r.id,
+    studentId: r.student_id,
+    code: r.code,
+    submittedAt: r.submitted_at,
+    flags: [r.dup_id && '番号が重複', r.dup_code && '同じコードが別の番号'].filter(Boolean),
+  }))
+}
+
+// 表計算ソフトで数式として実行されないようにしてから、"..." で囲む
+function csvCell(value) {
+  let text = String(value)
+  if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`
+  return `"${text.replace(/"/g, '""')}"`
+}
+
+async function exportCsv(env) {
+  const jst = new Intl.DateTimeFormat('ja-JP', { timeZone: 'Asia/Tokyo', dateStyle: 'short', timeStyle: 'medium' })
+  const rows = (await listSubmissions(env)).map((s) => [s.studentId, s.code, jst.format(new Date(s.submittedAt)), s.flags.join(' / ')])
+  const csv = [['番号', '完了コード', '提出日時（日本時間）', '重複'], ...rows].map((r) => r.map(csvCell).join(',')).join('\r\n')
+  // 先頭の BOM は、Excel で文字化けしないため
+  return new Response(`\uFEFF${csv}\r\n`, {
+    headers: {
+      'content-type': 'text/csv; charset=utf-8',
+      'content-disposition': 'attachment; filename="submissions.csv"',
+      'cache-control': 'no-store',
+    },
+  })
+}
+
+async function admin(request, env, url) {
+  const path = url.pathname.slice('/api/admin/'.length)
+  const method = request.method
+  // 別のサイトから送られた変更の要求は受け付けない
+  const origin = request.headers.get('origin')
+  if (method !== 'GET' && origin && origin !== url.origin) return fail(403, '許可されていない送信元です')
+
+  if (path === 'login' && method === 'POST') return login(request, env)
+
+  // ここから下は、すべてログインが必要
+  if (!(await loggedIn(request, env))) return fail(401, 'ログインしてください')
+
+  if (path === 'logout' && method === 'POST') return json({ ok: true }, 200, { 'set-cookie': cookie('', 0) })
+  if (path === 'submissions' && method === 'GET') return json({ ok: true, submissions: await listSubmissions(env) })
+  if (path === 'export.csv' && method === 'GET') return exportCsv(env)
+  const target = path.match(/^submissions\/(\d{1,12})$/)
+  if (target && method === 'DELETE') {
+    const { meta } = await env.DB.prepare('DELETE FROM submissions WHERE id = ?').bind(Number(target[1])).run()
+    return meta.changes ? json({ ok: true }) : fail(404, 'その提出はありません')
+  }
+  return fail(404, 'ありません')
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url)
+    if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request)
+    try {
+      if (url.pathname === '/api/submissions') {
+        return request.method === 'POST' ? await submit(request, env) : fail(405, 'POST で送ってください')
+      }
+      if (url.pathname.startsWith('/api/admin/')) return await admin(request, env, url)
+      return fail(404, 'ありません')
+    } catch (err) {
+      console.error(err)
+      return fail(500, 'サーバーでエラーが起きました')
+    }
+  },
+}

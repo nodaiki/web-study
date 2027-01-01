@@ -68,7 +68,7 @@ export default function Sidebar({ routes, current, passed, open, onClose }) {
           </div>
           {confirming ? (
             <div className="progress__confirm">
-              <span>記録を消しますか？</span>
+              <span>記録を消しますか？（完了コードは残ります）</span>
               <button className="progress__btn progress__btn--danger" onClick={resetProgress}>消す</button>
               <button className="progress__btn" onClick={() => setConfirming(false)}>やめる</button>
             </div>
