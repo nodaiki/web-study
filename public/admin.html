@@ -5,12 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex, nofollow" />
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'" />
-    <title>提出の一覧（先生用）</title>
+    <title>先生用ページ</title>
     <link rel="stylesheet" href="/admin.css" />
   </head>
   <body>
     <main>
-      <h1>提出の一覧（先生用）</h1>
+      <h1>先生用ページ</h1>
       <p id="message" role="status"></p>
 
       <form id="login" hidden>
@@ -20,11 +20,22 @@
 
       <section id="panel" hidden>
         <div class="bar">
+          <button id="logout" type="button">ログアウト</button>
+        </div>
+
+        <h2>最終課題の公開</h2>
+        <div class="bar">
+          <b id="final-state" role="status"></b>
+          <button id="final-toggle" type="button"></button>
+        </div>
+        <p>ロック中は、生徒の画面に最終課題が表示されず、提出も受け付けません。00〜09 の課題は、前の課題をクリアすると自動で開きます。</p>
+
+        <h2>提出の一覧</h2>
+        <div class="bar">
           <input id="search" placeholder="番号で検索" autocomplete="off" />
           <span id="count"></span>
           <button id="reload" type="button">更新</button>
           <a href="/api/admin/export.csv">CSV を書き出す（全件）</a>
-          <button id="logout" type="button">ログアウト</button>
         </div>
         <div class="scroll">
           <table>

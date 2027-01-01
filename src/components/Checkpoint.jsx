@@ -1,5 +1,9 @@
 import { useEffect } from 'react'
+import { PrereqLock, TeacherLock } from './TaskLock.jsx'
 import { useProgress } from '../lib/progress.js'
+import { useRelease } from '../lib/releases.js'
+import { useTeacher } from '../lib/teacher.js'
+import { FINAL_ID, lockedBy } from '../lib/unlock.js'
 
 /**
  * ページの最後に置く「チェックポイント」
@@ -10,10 +14,19 @@ export default function Checkpoint({ id, title, lead, tasks, children }) {
   const doneCount = tasks.filter((t) => t.done).length
   const allDone = doneCount === tasks.length
   const cleared = passed.has(id)
+  const release = useRelease()
+  // 最終課題は先生の公開で、ほかは前の課題のクリアで開く
+  const isFinal = id === FINAL_ID
+  const required = isFinal ? null : lockedBy(id, passed)
+  const { active: teacher } = useTeacher() // 先生用テストモードでは、全部開く
+  const open = teacher || (isFinal ? release.open : !required)
 
   useEffect(() => {
-    if (allDone) markPassed(id)
-  }, [allDone, id, markPassed])
+    if (allDone && open) markPassed(id)
+  }, [allDone, open, id, markPassed])
+
+  // ロック中は、課題の中身を描画しない
+  if (!open) return isFinal ? <TeacherLock /> : <PrereqLock required={required} />
 
   return (
     <section className={`checkpoint ${cleared ? 'is-cleared' : ''}`}>
@@ -23,6 +36,7 @@ export default function Checkpoint({ id, title, lead, tasks, children }) {
           {cleared ? '✓ クリア済み' : `${doneCount} / ${tasks.length} 達成`}
         </span>
       </div>
+      {isFinal && !teacher && release.failed && <p className="muted" role="status">⚠️ 最新の公開状態を確認できませんでした。このまま取り組めます。</p>}
       <h2 className="checkpoint__title">{title}</h2>
       {lead && <p className="checkpoint__lead">{lead}</p>}
 

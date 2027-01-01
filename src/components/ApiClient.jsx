@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import CodeBlock from './CodeBlock.jsx'
+import { useNoPaste } from '../lib/noPaste.js'
 
 const METHODS = ['GET', 'POST', 'PATCH', 'PUT', 'DELETE']
 const HAS_BODY = (m) => m === 'POST' || m === 'PATCH' || m === 'PUT'
@@ -19,6 +20,7 @@ export default function ApiClient({ send, presets = [], initial = {}, host = 'lo
   const [sent, setSent] = useState(null)
   const [view, setView] = useState('pretty')
   const [loading, setLoading] = useState(false)
+  const noPaste = useNoPaste()
 
   const go = async (m = method, u = url, b = body) => {
     setLoading(true)
@@ -72,7 +74,8 @@ export default function ApiClient({ send, presets = [], initial = {}, host = 'lo
       {HAS_BODY(method) && (
         <label className="apic__body">
           <span>リクエストの本文（body）— JSON で書きます</span>
-          <textarea value={body} onChange={(e) => setBody(e.target.value)} spellCheck={false} rows={4} />
+          <textarea ref={noPaste.ref} value={body} onChange={(e) => setBody(e.target.value)} spellCheck={false} rows={4} />
+          {noPaste.notice && <span className="no-paste" role="status">{noPaste.notice}</span>}
         </label>
       )}
 

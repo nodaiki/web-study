@@ -1,4 +1,4 @@
-// 最終課題の提出 API と、先生用の管理 API
+// 最終課題の提出 API、最終課題の公開状態の API と、先生用の管理 API
 import { isValidId, normalizeId, verifyCode } from '../src/lib/completionCode.js'
 
 const COOKIE = 'admin_session'
@@ -72,6 +72,25 @@ async function login(request, env) {
   return json({ ok: true }, 200, { 'set-cookie': cookie(value, SESSION_SECONDS) })
 }
 
+/* ───────── 最終課題の公開状態 ───────── */
+// 行がないときはロック
+async function finalOpen(env) {
+  const row = await env.DB.prepare('SELECT is_open FROM final_release WHERE id = 1').first()
+  return row?.is_open === 1
+}
+
+async function setFinalRelease(request, env) {
+  const body = await readJson(request)
+  if (typeof body?.open !== 'boolean') return fail(400, '指定の形が正しくありません')
+  await env.DB.prepare(
+    `INSERT INTO final_release (id, is_open) VALUES (1, ?)
+     ON CONFLICT (id) DO UPDATE SET is_open = excluded.is_open, updated_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now')`,
+  )
+    .bind(body.open ? 1 : 0)
+    .run()
+  return json({ ok: true, open: body.open })
+}
+
 /* ───────── 提出（生徒用） ───────── */
 async function submit(request, env) {
   if (!(await allowed(env.SUBMIT_LIMITER, request))) return fail(429, '混み合っています。少し待ってから、もう一度送ってください')
@@ -82,6 +101,9 @@ async function submit(request, env) {
   }
   const checked = verifyCode(studentId, code)
   if (!checked.ok) return fail(400, checked.reason)
+  if (!(await finalOpen(env))) {
+    return fail(403, '最終課題は今ロックされています。先生が公開してから、もう一度提出してください')
+  }
   await env.DB.prepare('INSERT INTO submissions (student_id, code) VALUES (?, ?) ON CONFLICT (student_id, code) DO NOTHING')
     .bind(normalizeId(studentId), checked.code)
     .run()
@@ -141,9 +163,13 @@ async function admin(request, env, url) {
   // ここから下は、すべてログインが必要
   if (!(await loggedIn(request, env))) return fail(401, 'ログインしてください')
 
+  // 先生用テストモードが、再読み込みのあとにログイン中かを確かめる
+  if (path === 'session' && method === 'GET') return json({ ok: true })
   if (path === 'logout' && method === 'POST') return json({ ok: true }, 200, { 'set-cookie': cookie('', 0) })
   if (path === 'submissions' && method === 'GET') return json({ ok: true, submissions: await listSubmissions(env) })
   if (path === 'export.csv' && method === 'GET') return exportCsv(env)
+  if (path === 'final-release' && method === 'GET') return json({ ok: true, open: await finalOpen(env) })
+  if (path === 'final-release' && method === 'POST') return setFinalRelease(request, env)
   const target = path.match(/^submissions\/(\d{1,12})$/)
   if (target && method === 'DELETE') {
     const { meta } = await env.DB.prepare('DELETE FROM submissions WHERE id = ?').bind(Number(target[1])).run()
@@ -159,6 +185,10 @@ export default {
     try {
       if (url.pathname === '/api/submissions') {
         return request.method === 'POST' ? await submit(request, env) : fail(405, 'POST で送ってください')
+      }
+      // ログイン不要。返すのは最終課題が公開中かどうかだけ
+      if (url.pathname === '/api/final-release') {
+        return request.method === 'GET' ? json({ ok: true, open: await finalOpen(env) }) : fail(405, 'GET で送ってください')
       }
       if (url.pathname.startsWith('/api/admin/')) return await admin(request, env, url)
       return fail(404, 'ありません')

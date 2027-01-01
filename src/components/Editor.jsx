@@ -1,4 +1,5 @@
 import { highlightLine } from '../lib/highlight.js'
+import { useNoPaste } from '../lib/noPaste.js'
 
 /**
  * 色付きで表示される、書き換えられるコードエディタ
@@ -8,6 +9,7 @@ import { highlightLine } from '../lib/highlight.js'
  */
 export default function Editor({ value, onChange, lang = 'js', filename, actions, minHeight = 180, onRun, placeholder }) {
   const lines = value.split('\n')
+  const noPaste = useNoPaste()
 
   const insert = (el, text) => {
     // execCommand を使うと Ctrl+Z（元に戻す）が効く
@@ -59,6 +61,7 @@ export default function Editor({ value, onChange, lang = 'js', filename, actions
           ))}
         </pre>
         <textarea
+          ref={noPaste.ref}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={onKeyDown}
@@ -69,6 +72,7 @@ export default function Editor({ value, onChange, lang = 'js', filename, actions
           placeholder={placeholder}
         />
       </div>
+      {noPaste.notice && <p className="no-paste" role="status">{noPaste.notice}</p>}
     </div>
   )
 }

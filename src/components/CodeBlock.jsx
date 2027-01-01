@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { highlightLine, guessLang } from '../lib/highlight.js'
+import { useTeacher } from '../lib/teacher.js'
 
 /**
  * コードを「エディタ風」に表示する部品
@@ -20,6 +21,7 @@ export default function CodeBlock({
   notes,
 }) {
   const [copied, setCopied] = useState(false)
+  const { active: teacher } = useTeacher() // コピーボタンは先生用テストモードだけ
   const language = lang || guessLang(filename)
   const lines = code.replace(/\n$/, '').split('\n')
   const hasHighlight = highlight.length > 0
@@ -39,9 +41,11 @@ export default function CodeBlock({
       <div className="code__bar">
         <span className="code__dots"><i /><i /><i /></span>
         {filename && <span className="code__file">{filename}</span>}
-        <button className="code__copy" onClick={copy} type="button">
-          {copied ? '✓ コピーしました' : 'コピー'}
-        </button>
+        {teacher && (
+          <button className="code__copy" onClick={copy} type="button">
+            {copied ? '✓ コピーしました' : 'コピー'}
+          </button>
+        )}
       </div>
       <pre className="code__body">
         {lines.map((line, idx) => {

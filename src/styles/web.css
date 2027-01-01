@@ -583,6 +583,22 @@ pre, code, textarea, input, .code, .ed, .console { word-break: normal; line-brea
   .url-anat__input input { width: 100%; min-width: 0; }
 }
 
+/* ---------- 貼り付けの案内・先生用テストモード ---------- */
+.no-paste { display: block; margin: 0; padding: 6px 12px; font-size: 14px; font-weight: 700; color: #92400e; background: #fef3c7; }
+.teacher-bar { position: fixed; right: 12px; bottom: 12px; z-index: 40; max-width: calc(100vw - 24px); display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 8px 14px; border-radius: 14px; background: #fef3c7; color: #78350f; border: 2px solid #f59e0b; box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.4); }
+.teacher-bar__error { color: #b91c1c; font-size: 14px; }
+.teacher-dialog { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, 0.5); }
+.teacher-dialog__box { width: 100%; max-width: 360px; padding: 22px; background: #fff; display: flex; flex-direction: column; gap: 10px; }
+.teacher-dialog__box label { display: flex; flex-direction: column; gap: 6px; }
+.teacher-dialog__box input { padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border-2); background: var(--surface); }
+
+/* ---------- ロック中の課題 ---------- */
+.task-lock { margin-top: 72px; padding: 28px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.task-lock h2 { font-size: 20px; }
+.task-lock__link { text-decoration: underline; font-weight: 700; }
+.nav__lock { margin-left: auto; font-size: 13px; opacity: 0.45; }
+.nav__lock + .nav__check { margin-left: 0; }
+
 /* ---------- 最終課題 ---------- */
 .final-task { min-width: 0; }
 .final-task + .final-task { margin-top: 32px; padding-top: 28px; border-top: 1px solid var(--border); }

@@ -49,9 +49,19 @@ function render() {
   )
 }
 
+let finalOpen = false
+
+function renderFinal(open) {
+  finalOpen = open
+  $('final-state').textContent = open ? '現在：✅ 公開中' : '現在：🔒 ロック中'
+  $('final-toggle').textContent = open ? 'ロックする' : '公開する'
+}
+
 async function load() {
   try {
-    submissions = (await api('submissions')).submissions
+    const [list, release] = await Promise.all([api('submissions'), api('final-release')])
+    submissions = list.submissions
+    renderFinal(release.open)
     $('login').hidden = true
     $('panel').hidden = false
     $('message').textContent = ''
@@ -82,6 +92,17 @@ $('login').addEventListener('submit', async (e) => {
   }
 })
 $('search').addEventListener('input', render)
+$('final-toggle').addEventListener('click', async () => {
+  $('final-toggle').disabled = true
+  try {
+    const data = await api('final-release', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ open: !finalOpen }) })
+    $('message').textContent = ''
+    renderFinal(data.open)
+  } catch (err) {
+    handle(err)
+  }
+  $('final-toggle').disabled = false
+})
 $('reload').addEventListener('click', load)
 $('logout').addEventListener('click', async () => {
   try {

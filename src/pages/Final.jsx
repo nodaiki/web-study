@@ -9,16 +9,18 @@ import SqlConsole from '../components/SqlConsole.jsx'
 import { createDb, execSql } from '../lib/db.js'
 import { handleMockRequest } from '../lib/mockApi.js'
 import { useProgress } from '../lib/progress.js'
+import { useRelease } from '../lib/releases.js'
+import { useTeacher } from '../lib/teacher.js'
+import { routes } from '../routes.js'
 import { isValidId, makeCode, normalizeId, randomPart } from '../lib/completionCode.js'
 import { FINAL_KEY, useFinalStore } from '../lib/finalStore.js'
-import { routes } from '../routes.js'
 
 const TASKS = [
-  { key: 'page', label: '① HTML と CSS：部活の紹介カードを作る' },
+  { key: 'page', label: '① HTML と CSS：部活の紹介カードを仕上げる' },
   { key: 'js', label: '② JavaScript：合格した人の名前を集める' },
-  { key: 'dom', label: '③ DOM とイベント：持ち物リストを作る' },
-  { key: 'api', label: '④ fetch と API：Todo を数える・追加する' },
-  { key: 'sql', label: '⑤ SQL：人気の投稿ランキングを出す' },
+  { key: 'dom', label: '③ DOM とイベント：持ち物リストに追加する' },
+  { key: 'api', label: '④ fetch と API：Todo の件数を数える' },
+  { key: 'sql', label: '⑤ SQL：人気の投稿トップ3を出す' },
 ]
 
 function Task({ title, done, children, hint }) {
@@ -41,14 +43,19 @@ const Judge = ({ onClick, message }) => (
   </div>
 )
 
-const resultText = (ok) => (ok ? '🎉 クリアです！' : 'まだ条件を満たしていないところがあります。上の条件を見直してみよう。')
+// missing は、足りない条件の短い説明（なければクリア）
+const resultText = (missing) => (missing.length === 0 ? '🎉 クリアです！' : `まだ足りないところ：${missing.join('、')}`)
+// コードがエラーで止まると、判定の結果が返らない
+const BROKEN = ['コードにエラーがあります（コンソールを確認）']
 
 /* ───────── ① HTML と CSS ───────── */
 const PAGE_HTML = `<div class="card">
-  <!-- ↓ h1 で部活の名前を書こう -->
-
-  <!-- ↓ ul と li で、活動内容を3つ以上書こう -->
-
+  <h1></h1>
+  <ul>
+    <li></li>
+    <li></li>
+    <li></li>
+  </ul>
 </div>`
 const PAGE_CSS = `body {
   background: #f1f5f9;
@@ -57,10 +64,13 @@ const PAGE_CSS = `body {
 
 .card {
   background: white;
+  padding: 24px;
+  /* ↓ 角を丸くする1行を足そう */
 
 }
 
 h1 {
+  /* ↓ 文字の色を変える1行を足そう */
 
 }`
 
@@ -70,30 +80,31 @@ function PageTask({ done, onClear }) {
   const check = () => {
     const doc = frame.current?.contentDocument
     const card = doc?.querySelector('.card')
-    const h1 = card?.querySelector('h1')
-    const items = card ? [...card.querySelectorAll('ul > li')] : []
+    if (!card) return setMsg(resultText(['class="card" の箱']))
+    const h1 = card.querySelector('h1')
+    const items = [...card.querySelectorAll('ul > li')]
     const style = (el) => frame.current.contentWindow.getComputedStyle(el)
-    const ok = !!h1 && h1.textContent.trim() !== '' &&
-      items.length >= 3 && items.every((li) => li.textContent.trim()) &&
-      style(h1).color !== 'rgb(0, 0, 0)' &&
-      parseFloat(style(card).borderTopLeftRadius) >= 8 &&
-      parseFloat(style(card).paddingTop) >= 16 && parseFloat(style(card).paddingLeft) >= 16
-    setMsg(resultText(ok))
-    if (ok) onClear()
+    const missing = []
+    if (!h1?.textContent.trim()) missing.push('h1 の中身')
+    if (items.length < 3 || items.some((li) => !li.textContent.trim())) missing.push('3つの li の中身')
+    if (h1 && style(h1).color === 'rgb(0, 0, 0)') missing.push('h1 の文字色')
+    if (!(parseFloat(style(card).borderTopLeftRadius) >= 8)) missing.push('.card の角丸（8px 以上）')
+    if (parseFloat(style(card).paddingTop) < 16) missing.push('.card の余白（16px 以上）')
+    setMsg(resultText(missing))
+    if (missing.length === 0) onClear()
   }
   return (
     <Task
       title={TASKS[0].label}
       done={done}
       hint={<ul className="list">
-        <li>HTML は <code>&lt;h1&gt;テニス部&lt;/h1&gt;</code> と <code>&lt;ul&gt;&lt;li&gt;…&lt;/li&gt;&lt;/ul&gt;</code> の形です（02 の復習）</li>
-        <li>CSS は <code>color</code>・<code>border-radius</code>・<code>padding</code> を使います（03 の復習）</li>
+        <li>文字は、開始タグと終了タグの間に書きます（02 の復習）</li>
+        <li>角の丸みは <code>border-radius</code>、文字の色は <code>color</code> です（03 の復習）</li>
       </ul>}
     >
       <ul className="list">
-        <li><code>.card</code> の中に <code>h1</code>（部活の名前）と、<code>ul</code> の <code>li</code> を3つ以上書く</li>
-        <li><code>h1</code> の文字色を黒以外にする</li>
-        <li><code>.card</code> の角を 8px 以上丸くして、内側の余白を 16px 以上にする</li>
+        <li><code>h1</code> に部活の名前、3つの <code>li</code> に活動内容を書く</li>
+        <li><code>style.css</code> に、<code>.card</code> の角丸（8px 以上）と <code>h1</code> の文字色を足す</li>
       </ul>
       <Playground initial={{ html: PAGE_HTML, css: PAGE_CSS }} files={['html', 'css']} frameRef={frame} url="localhost/club.html" height={300} />
       <Judge onClick={check} message={msg} />
@@ -102,13 +113,16 @@ function PageTask({ done, onClear }) {
 }
 
 /* ───────── ② JavaScript ───────── */
-const JS_CODE = `// students の中から、score が 60 以上の人の name を
-// 配列にして返す関数を作ろう
-function passedNames(students) {
+const JS_CODE = `function passedNames(students) {
+  const names = []
+  for (const s of students) {
+    // ↓ s.score が 60 以上なら、s.name を names に追加しよう
 
+  }
+  return names
 }
 
-// 動作確認（["さくら", "ゆい"] と表示されれば正解の形）
+// 動作確認（さくら と ゆい が表示されれば OK）
 console.log(passedNames([
   { name: 'さくら', score: 80 },
   { name: 'はると', score: 45 },
@@ -118,10 +132,18 @@ console.log(passedNames([
 const JS_TESTS = `
 try {
   const a = passedNames([{ name: 'A', score: 59 }, { name: 'B', score: 60 }, { name: 'C', score: 100 }, { name: 'D', score: 0 }])
-  const b = passedNames([{ name: 'E', score: 10 }])
-  return { ok: JSON.stringify(a) === '["B","C"]' && JSON.stringify(b) === '[]' }
+  const missing = []
+  if (a.length === 0) missing.push('names への追加')
+  else if (a.some((x) => typeof x !== 'string')) missing.push('追加するのは名前（s.name）')
+  else {
+    if (a.includes('A') || a.includes('D')) missing.push('60点より下の人は入れない')
+    if (!a.includes('B')) missing.push('ちょうど60点の人も入れる')
+    if (!a.includes('C')) missing.push('60点より上の人も入れる')
+    if (missing.length === 0 && a.join() !== 'B,C') missing.push('1人を1回だけ追加する')
+  }
+  return { missing }
 } catch (e) {
-  return { ok: false }
+  return { missing: ['関数の実行でエラーが出ています'] }
 }`
 
 function JsTask({ done, onClear }) {
@@ -131,17 +153,16 @@ function JsTask({ done, onClear }) {
       title={TASKS[1].label}
       done={done}
       hint={<ul className="list">
-        <li>空の配列 <code>const names = []</code> を用意します</li>
-        <li><code>for (const s of students)</code> で1人ずつ調べ、<code>if</code> で 60 以上なら <code>names.push(s.name)</code></li>
-        <li>最後に <code>return names</code>（04 の復習）</li>
+        <li>「もし〜なら」は <code>if</code>、「以上」は <code>&gt;=</code> です</li>
+        <li>配列の最後に追加するのは <code>push</code> です（04 の復習）</li>
       </ul>}
     >
-      <p><code>passedNames</code> 関数を完成させて ▶ 実行 すると、自動で判定します。</p>
+      <p>60 点以上の人の名前を集めます。<code>for</code> の中に <code>if</code> と <code>push</code> を書いて ▶ 実行 しよう。</p>
       <JsRunner
         initialCode={JS_CODE}
         minHeight={240}
         tests={JS_TESTS}
-        onResult={(res) => { const ok = !!res.result?.ok; setMsg(resultText(ok)); if (ok) onClear() }}
+        onResult={(res) => { const missing = res.result?.missing || BROKEN; setMsg(resultText(missing)); if (missing.length === 0) onClear() }}
       />
       <p className="muted" role="status">{msg}</p>
     </Task>
@@ -158,17 +179,20 @@ const DOM_CSS = `body { padding: 8px 18px; color: #1e1b4b; }
 input { padding: 6px 10px; border: 1px solid #c4b5fd; border-radius: 8px; }
 button { padding: 6px 14px; border-radius: 8px; border: 0; background: #7c3aed; color: white; cursor: pointer; }`
 const DOM_JS = `const input = document.querySelector('#item')
-const addBtn = document.querySelector('#add')
 const countEl = document.querySelector('#count')
 const list = document.querySelector('#list')
 let count = 0
 
-addBtn.addEventListener('click', () => {
-  // ① 入力が空（''）のときは、何も追加しない
-  // ② li を作って、入力した文字を入れ、list に追加する
-  // ③ count を 1 増やして、countEl に表示する
-  // ④ 入力欄を空にする
+document.querySelector('#add').addEventListener('click', () => {
+  if (input.value === '') return // 空のときは何もしない
 
+  // ↓ ① li を作り、input.value を入れて、list に追加しよう
+
+
+  // ↓ ② count を 1 増やして、countEl に表示しよう
+
+
+  input.value = ''
 })`
 
 function DomTask({ done, onClear }) {
@@ -180,66 +204,63 @@ function DomTask({ done, onClear }) {
     const add = doc?.querySelector('#add')
     const count = doc?.querySelector('#count')
     const list = doc?.querySelector('#list')
-    let ok = false
-    if (input && add && count && list) {
-      const items = () => list.querySelectorAll('li')
-      const press = (text) => { input.value = text; add.click() }
-      const n = items().length
-      press('判定テスト1')
-      press('')
-      press('判定テスト2')
-      const after = items()
-      ok = after.length === n + 2 &&
-        after[after.length - 1].textContent.includes('判定テスト2') &&
-        Number(count.textContent.trim()) === after.length &&
-        input.value === ''
+    if (!input || !add || !count || !list) return setMsg(resultText(['index.html の部品（元に戻すを押そう）']))
+    const items = () => list.querySelectorAll('li')
+    const press = (text) => { input.value = text; add.click() }
+    const n = items().length
+    press('判定テスト1')
+    press('')
+    press('判定テスト2')
+    const after = items()
+    const missing = []
+    if (after.length === n) missing.push('li を list に追加する')
+    else {
+      if (after.length !== n + 2) missing.push('1回押すと1つだけ追加（空なら追加しない）')
+      if (!after[after.length - 1].textContent.includes('判定テスト2')) missing.push('li に入力した文字を入れる')
     }
-    setMsg(`${resultText(ok)}（判定のためにボタンを自動で押しています）`)
-    if (ok) onClear()
+    if (Number(count.textContent.trim()) !== after.length || after.length === n) missing.push('件数を増やして表示する')
+    if (input.value !== '') missing.push('追加のあと入力欄を空にする（コードのエラーも確認）')
+    setMsg(`${resultText(missing)}（判定のためにボタンを自動で押しています）`)
+    if (missing.length === 0) onClear()
   }
   return (
     <Task
       title={TASKS[2].label}
       done={done}
       hint={<ul className="list">
-        <li>空かどうかは <code>if (input.value !== '') {'{ ... }'}</code> で調べます</li>
-        <li><code>createElement</code> → <code>textContent</code> → <code>appendChild</code> の順です（05 の復習）</li>
-        <li>数は <code>count = count + 1</code> のあと <code>countEl.textContent = count</code></li>
+        <li>作る → 文字を入れる → 追加する、の順です。<code>createElement</code>・<code>textContent</code>・<code>appendChild</code> を使います（05 の復習）</li>
+        <li>数を増やしたあと、<code>countEl</code> の文字も書き換えます</li>
       </ul>}
     >
-      <p><b>追加</b> ボタンを押すと持ち物がリストに増え、<b>数</b>も表示されるようにしよう。空のまま押したときは追加しません。</p>
-      <Playground initial={{ html: DOM_HTML, css: DOM_CSS, js: DOM_JS }} files={['js', 'html', 'css']} frameRef={frame} url="localhost/items.html" height={300} editorMinHeight={340} />
+      <p><b>追加</b> ボタンを押すと持ち物がリストに増え、<b>数</b>も変わるようにしよう。</p>
+      <Playground initial={{ html: DOM_HTML, css: DOM_CSS, js: DOM_JS }} files={['js', 'html', 'css']} frameRef={frame} url="localhost/items.html" height={300} editorMinHeight={360} />
       <Judge onClick={check} message={msg} />
     </Task>
   )
 }
 
 /* ───────── ④ fetch と API ───────── */
-const API_CODE = `// ① /api/todos を取得して、まだ終わっていない（done が false の）件数を返す
-async function countUndone() {
-
-}
-
-// ② title を受け取って /api/todos に POST し、できた Todo を返す
-async function addTodo(title) {
+const API_CODE = `async function countTodos() {
+  // ↓ /api/todos を fetch して、返事を json にして、件数を return しよう
 
 }
 
 // 動作確認
-console.log('未完了:', await countUndone())
-console.log('追加:', await addTodo('宿題をする'))`
+console.log('Todo の件数:', await countTodos())`
 
 const API_TESTS = `
 try {
   const load = async () => await (await fetch('/api/todos')).json()
-  const undone = (todos) => todos.filter((t) => !t.done).length
-  const before = await load()
-  if ((await countUndone()) !== undone(before)) return { ok: false }
-  const made = await addTodo('判定テスト')
-  const after = await load()
-  return { ok: made?.title === '判定テスト' && after.length === before.length + 1 && (await countUndone()) === undone(after) }
+  const first = await countTodos()
+  if (first === undefined) return { missing: ['件数を return する'] }
+  if (typeof first !== 'number') return { missing: ['返すのは件数（数）'] }
+  if (first !== (await load()).length) return { missing: ['/api/todos の全部の件数を返す'] }
+  // Todo が増えても、正しい件数になるか
+  await fetch('/api/todos', { method: 'POST', body: JSON.stringify({ title: '判定テスト' }) })
+  if ((await countTodos()) !== (await load()).length) return { missing: ['毎回 fetch して数える'] }
+  return { missing: [] }
 } catch (e) {
-  return { ok: false }
+  return { missing: ['実行中にエラー（fetch と json の前の await を確認）'] }
 }`
 
 // 判定で何度も通信するので、待ち時間なしで返事をする
@@ -252,19 +273,17 @@ function ApiTask({ done, onClear }) {
       title={TASKS[3].label}
       done={done}
       hint={<ul className="list">
-        <li>取得は <code>const res = await fetch('/api/todos')</code> と <code>await res.json()</code>（06 の復習）</li>
-        <li>件数は <code>for...of</code> と <code>if</code> で数えるか、<code>filter</code> した配列の <code>length</code></li>
-        <li>追加は <code>fetch</code> の第2引数に <code>method: 'POST'</code> と <code>body: JSON.stringify({'{ title: title }'})</code></li>
-        <li>最後に <code>return</code> を忘れずに</li>
+        <li>「取りに行く」と「json にする」の2つには <code>await</code> が必要です（06 の復習）</li>
+        <li>配列の件数は <code>.length</code> で分かります</li>
       </ul>}
     >
-      <p>練習用 API を使う関数を2つ完成させて ▶ 実行 すると、自動で判定します。</p>
+      <p><code>countTodos</code> 関数が、Todo の件数を返すようにして ▶ 実行 しよう。</p>
       <JsRunner
         initialCode={API_CODE}
-        minHeight={270}
+        minHeight={180}
         tests={API_TESTS}
         onFetch={instantFetch}
-        onResult={(res) => { const ok = !!res.result?.ok; setMsg(resultText(ok)); if (ok) onClear() }}
+        onResult={(res) => { const missing = res.result?.missing || BROKEN; setMsg(resultText(missing)); if (missing.length === 0) onClear() }}
       />
       <p className="muted" role="status">{msg}</p>
     </Task>
@@ -272,8 +291,6 @@ function ApiTask({ done, onClear }) {
 }
 
 /* ───────── ⑤ SQL ───────── */
-const RANKING_SQL = 'SELECT posts.title, users.name FROM posts JOIN users ON posts.user_id = users.id ORDER BY posts.likes DESC LIMIT 3'
-
 function SqlTask({ done, onClear }) {
   const [db, setDb] = useState(null)
   const [expected, setExpected] = useState(null)
@@ -287,7 +304,8 @@ function SqlTask({ done, onClear }) {
       if (!alive) { d.close(); return }
       created = d
       // 正解は、書き換えられる前のデータから作っておく
-      setExpected(execSql(d, RANKING_SQL).results[0].values)
+      const rows = execSql(d, 'SELECT title, likes FROM posts').results[0].values
+      setExpected([...rows].sort((a, b) => b[1] - a[1]).slice(0, 3))
       setDb(d)
     }).catch((e) => setError(String(e)))
     return () => { alive = false; created?.close() }
@@ -295,11 +313,23 @@ function SqlTask({ done, onClear }) {
 
   const evaluate = ({ res }) => {
     const last = res.ok ? res.results[res.results.length - 1] : null
-    // 列の順番（title と name）はどちらでもよい。行の順番は、多い順であること
-    const key = (rows) => JSON.stringify(rows.map((r) => r.map(String).sort()))
-    const ok = !!last && last.columns.length === 2 && key(last.values) === key(expected)
-    setMsg(resultText(ok))
-    if (ok) onClear()
+    const missing = []
+    if (!res.ok) missing.push('SQL のエラーを直す')
+    else if (!last) missing.push('SELECT で取り出す')
+    else {
+      const names = last.columns.map((c) => c.toLowerCase())
+      const t = names.indexOf('title')
+      const l = names.indexOf('likes')
+      if (names.length !== 2 || t < 0 || l < 0) missing.push('列は title と likes の2つ')
+      if (last.values.length !== 3) missing.push('3件だけにする')
+      if (l >= 0 && last.values.some((r, i) => i > 0 && last.values[i - 1][l] < r[l])) missing.push('likes の多い順に並べる')
+      // 列の順番はどちらでもよい
+      if (missing.length === 0 && JSON.stringify(last.values.map((r) => [r[t], r[l]])) !== JSON.stringify(expected)) {
+        missing.push('likes が多い上位3件を選ぶ（データを変えた場合はページを開き直す）')
+      }
+    }
+    setMsg(resultText(missing))
+    if (missing.length === 0) onClear()
   }
 
   return (
@@ -307,14 +337,11 @@ function SqlTask({ done, onClear }) {
       title={TASKS[4].label}
       done={done}
       hint={<ul className="list">
-        <li><code>FROM posts JOIN users ON posts.user_id = users.id</code> で2つの表をつなぎます</li>
-        <li>多い順は <code>ORDER BY posts.likes DESC</code>、先頭の3件は <code>LIMIT 3</code>（08 の復習）</li>
+        <li><code>*</code> の代わりに、ほしい列の名前をカンマで並べます</li>
+        <li>並べ替えは <code>ORDER BY</code>（多い順は <code>DESC</code>）、件数をしぼるのは <code>LIMIT</code> です（08 の復習）</li>
       </ul>}
     >
-      <p><code>likes</code> が多い順に、<b>上位3件</b>の投稿の <code>title</code> と、書いた人の <code>name</code> の2列を取り出そう。</p>
-      <p className="muted">
-        表の列：<code>users(id, name, age, city)</code>、<code>posts(id, user_id, title, likes)</code>
-      </p>
+      <p><code>posts</code> テーブルから、<code>title</code> と <code>likes</code> を、<code>likes</code> の多い順に<b>3件</b>取り出そう。</p>
       {error && <div className="sql-error">データベースの読み込みに失敗しました：{error}</div>}
       <SqlConsole db={db} initialSql={'SELECT * FROM posts;'} onRun={evaluate} />
       <p className="muted" role="status">{msg}</p>
@@ -323,7 +350,7 @@ function SqlTask({ done, onClear }) {
 }
 
 /* ───────── 完了コード ───────── */
-function CodePanel({ data, update }) {
+function CodePanel({ data, update, onRejected }) {
   const [input, setInput] = useState(data.sid)
   const [editing, setEditing] = useState(false)
   const [error, setError] = useState('')
@@ -361,7 +388,10 @@ function CodePanel({ data, update }) {
       })
       const result = await res.json().catch(() => null)
       if (res.ok && result?.ok) update(() => ({ submitted: code }))
-      else setSendError(result?.error || `サーバーに届きませんでした（${res.status}）`)
+      else {
+        setSendError(result?.error || `サーバーに届きませんでした（${res.status}）`)
+        if (res.status === 403) onRejected() // ロックされたことを画面にも反映する
+      }
     } catch {
       setSendError('通信できませんでした。ネットワークを確認してください')
     }
@@ -454,7 +484,10 @@ export default function Final() {
   const done = (key) => data.tasks[key] === true
   const clear = (key) => () => update((d) => ({ tasks: { ...d.tasks, [key]: true } }))
   const allDone = TASKS.every((t) => done(t.key))
+  const { open: released, refresh } = useRelease()
+  const { active: teacher } = useTeacher()
   const remaining = routes.filter((r) => r.checkpoint && r.path !== '/final' && !passed.has(r.path))
+  const issued = !!(data.sid && data.random)
 
   return (
     <div>
@@ -462,7 +495,7 @@ export default function Final() {
         num="10"
         eyebrow="Final Mission"
         title="最終課題"
-        lead="これまで学んだことを使う、5つの問題です。全部クリアすると完了コードが発行され、このページから提出できます。クリアした問題は保存されます（書いたコードは、ページを離れると元に戻ります）。"
+        lead="これまで学んだことを使う、5つの問題です。コードはほとんど用意してあるので、大事なところだけを自分で打ちます。全部クリアすると完了コードが発行され、このページから提出できます。クリアした問題は保存されます（書いたコードは、ページを離れると元に戻ります）。"
       />
 
       {remaining.length > 0 && (
@@ -483,7 +516,8 @@ export default function Final() {
         <SqlTask done={done('sql')} onClear={clear('sql')} />
       </Checkpoint>
 
-      {(allDone || (data.sid && data.random)) && <CodePanel key={`${data.sid}-${data.random}`} data={data} update={update} />}
+      {/* 発行済みのコードは、ロックや進捗リセットのあとでも確認できる */}
+      {(issued || ((released || teacher) && allDone)) && <CodePanel key={`${data.sid}-${data.random}`} data={data} update={update} onRejected={refresh} />}
       <ForgetFinal />
     </div>
   )

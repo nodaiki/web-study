@@ -1,4 +1,7 @@
 import { useState } from 'react'
+import { useRelease } from '../lib/releases.js'
+import { useTeacher } from '../lib/teacher.js'
+import { FINAL_ID, lockedBy } from '../lib/unlock.js'
 
 // 学習記録（見たページ・クリアしたミッション）を消して最初からにする
 function resetProgress() {
@@ -16,6 +19,9 @@ const GROUP_LABEL = {
 
 export default function Sidebar({ routes, current, passed, open, onClose }) {
   const [confirming, setConfirming] = useState(false)
+  const release = useRelease()
+  const { active: teacher } = useTeacher()
+  const isLocked = (path) => !teacher && (path === FINAL_ID ? release.known && !release.open : !!lockedBy(path, passed))
   const targets = routes.filter((r) => r.checkpoint)
   const cleared = targets.filter((r) => passed.has(r.path)).length
   const progress = Math.round((cleared / targets.length) * 100)
@@ -48,6 +54,9 @@ export default function Sidebar({ routes, current, passed, open, onClose }) {
                 {r.label}
                 <small>{r.sub}</small>
               </span>
+              {r.checkpoint && isLocked(r.path) && (
+                <span className="nav__lock" role="img" aria-label="課題はロック中" title="課題はロック中">🔒</span>
+              )}
               {r.checkpoint && (
                 <span className={`nav__check ${passed.has(r.path) ? 'is-done' : ''}`}>
                   {passed.has(r.path) ? '✓' : ''}
@@ -68,7 +77,7 @@ export default function Sidebar({ routes, current, passed, open, onClose }) {
           </div>
           {confirming ? (
             <div className="progress__confirm">
-              <span>記録を消しますか？（完了コードは残ります）</span>
+              <span>記録を消しますか？ 課題は 00 からやり直しになります（完了コードは残ります）</span>
               <button className="progress__btn progress__btn--danger" onClick={resetProgress}>消す</button>
               <button className="progress__btn" onClick={() => setConfirming(false)}>やめる</button>
             </div>
