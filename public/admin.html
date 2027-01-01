@@ -30,6 +30,22 @@
         </div>
         <p>ロック中は、生徒の画面に最終課題が表示されず、提出も受け付けません。00〜09 の課題は、前の課題をクリアすると自動で開きます。</p>
 
+        <h2>コードの確認と手動登録</h2>
+        <p>送信できなかった生徒の番号と完了コードを確認して、提出済みに追加できます。分かるのは番号とコードの組み合わせが正しいことだけで、本人が課題を解いた証明にはなりません。</p>
+        <form id="check" class="bar">
+          <label>学籍番号 <input id="check-id" autocomplete="off" required /></label>
+          <label>完了コード <input id="check-code" autocomplete="off" spellcheck="false" required /></label>
+          <button id="check-button">確認する</button>
+        </form>
+        <div id="check-result" role="status"></div>
+        <div id="add-box" hidden>
+          <label for="add-comment">感想（任意）</label>
+          <textarea id="add-comment" rows="3"></textarea>
+          <p id="add-left"></p>
+          <button id="add" type="button">この番号を提出済みに追加する</button>
+        </div>
+        <p id="add-message" role="status"></p>
+
         <h2>提出の一覧</h2>
         <div class="bar">
           <input id="search" placeholder="番号で検索" autocomplete="off" />
@@ -40,7 +56,7 @@
         <div class="scroll">
           <table>
             <thead>
-              <tr><th>番号</th><th>完了コード</th><th>提出日時</th><th>重複</th><th></th></tr>
+              <tr><th>番号</th><th>完了コード</th><th>提出日時</th><th>登録</th><th>重複</th><th>感想</th><th></th></tr>
             </thead>
             <tbody id="rows"></tbody>
           </table>

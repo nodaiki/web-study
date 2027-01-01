@@ -1,9 +1,9 @@
-// 最終課題の記録（クリアした問題・番号・乱数・提出済みのコード）を localStorage に保存する
+// 最終課題の記録（クリアした問題・番号・乱数・提出済みのコード・感想）を localStorage に保存する
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { isValidId, isValidRandom, normalizeId } from './completionCode.js'
 
 export const FINAL_KEY = 'ws-final'
-const EMPTY = { tasks: {}, sid: '', random: '', submitted: '' }
+const EMPTY = { tasks: {}, sid: '', random: '', submitted: '', comment: '', sentComment: '' }
 
 // 保存がない・壊れている・読めないときは null（画面は落とさない）
 function read() {
@@ -15,6 +15,8 @@ function read() {
       sid: typeof d.sid === 'string' && isValidId(d.sid) ? normalizeId(d.sid) : '',
       random: isValidRandom(d.random) ? d.random : '',
       submitted: typeof d.submitted === 'string' ? d.submitted : '', // 提出できたコード
+      comment: typeof d.comment === 'string' ? d.comment : '', // 書きかけの感想
+      sentComment: typeof d.sentComment === 'string' ? d.sentComment : '', // 最後に送れた感想
     }
   } catch {
     return null

@@ -50,12 +50,12 @@ function checkPart(id, random) {
 
 export const makeCode = (id, random) => `WS-${random}-${checkPart(id, random)}`
 
-/** 戻り値: { ok, code, random, reason } */
+/** 戻り値: { ok, code, random, kind, reason } — kind は失敗の種類（'id'・'format'・'mismatch'） */
 export function verifyCode(id, code) {
   const normalized = String(code ?? '').normalize('NFKC').trim().toUpperCase()
   const m = normalized.match(CODE_RE)
-  if (!isValidId(id)) return { ok: false, code: normalized, random: m?.[1], reason: '番号が空か、使えない文字があります' }
-  if (!m) return { ok: false, code: normalized, reason: 'コードの形が違います' }
-  if (checkPart(id, m[1]) !== m[2]) return { ok: false, code: normalized, random: m[1], reason: '番号とコードが合いません' }
+  if (!isValidId(id)) return { ok: false, code: normalized, random: m?.[1], kind: 'id', reason: '番号が空か、使えない文字があります' }
+  if (!m) return { ok: false, code: normalized, kind: 'format', reason: 'コードの形が違います' }
+  if (checkPart(id, m[1]) !== m[2]) return { ok: false, code: normalized, random: m[1], kind: 'mismatch', reason: '番号とコードが合いません' }
   return { ok: true, code: normalized, random: m[1] }
 }

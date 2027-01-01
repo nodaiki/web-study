@@ -12,6 +12,7 @@ import { useProgress } from '../lib/progress.js'
 import { useRelease } from '../lib/releases.js'
 import { useTeacher } from '../lib/teacher.js'
 import { NoPasteContext } from '../lib/noPaste.js'
+import { COMMENT_MAX, cleanComment, commentLength } from '../lib/comment.js'
 import { routes } from '../routes.js'
 import { isValidId, makeCode, normalizeId, randomPart } from '../lib/completionCode.js'
 import { FINAL_KEY, useFinalStore } from '../lib/finalStore.js'
@@ -361,6 +362,11 @@ function CodePanel({ data, update, onRejected }) {
   const [sendError, setSendError] = useState('')
   const issued = data.sid && data.random
   const code = issued ? makeCode(data.sid, data.random) : ''
+  const submitted = data.submitted === code
+  const comment = cleanComment(data.comment)
+  const left = COMMENT_MAX - commentLength(data.comment)
+  // 提出後に、感想を書き足したり直したりしたとき
+  const commentChanged = comment !== '' && comment !== data.sentComment
 
   const submit = (e) => {
     e.preventDefault()
@@ -384,11 +390,11 @@ function CodePanel({ data, update, onRejected }) {
       const res = await fetch('/api/submissions', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ studentId: data.sid, code }),
+        body: JSON.stringify({ studentId: data.sid, code, comment }),
         signal: AbortSignal.timeout(10000),
       })
       const result = await res.json().catch(() => null)
-      if (res.ok && result?.ok) update(() => ({ submitted: code }))
+      if (res.ok && result?.ok) update(() => ({ submitted: code, sentComment: comment }))
       else {
         setSendError(result?.error || `サーバーに届きませんでした（${res.status}）`)
         if (res.status === 403) onRejected() // ロックされたことを画面にも反映する
@@ -399,14 +405,21 @@ function CodePanel({ data, update, onRejected }) {
     setSending(false)
   }
 
+  // 送れなかったときに先生へ伝えられるように、番号とコードの両方をコピーする
   const copy = async () => {
+    const text = `番号：${data.sid}\n完了コード：${code}`
     try {
-      await navigator.clipboard.writeText(code)
-      setCopied('✓ コピーしました')
+      await navigator.clipboard.writeText(text)
+      setCopied('✓ 番号とコードをコピーしました')
     } catch {
-      // http で開いているときなどは、選択してからコピーする
-      codeRef.current.select()
-      setCopied(document.execCommand('copy') ? '✓ コピーしました' : 'コピーできませんでした。コードを選択してコピーしてください')
+      // http で開いているときなどは、一時的な欄を選択してコピーする
+      const box = document.createElement('textarea')
+      box.value = text
+      document.body.append(box)
+      box.select()
+      const ok = document.execCommand('copy')
+      box.remove()
+      setCopied(ok ? '✓ 番号とコードをコピーしました' : 'コピーできませんでした。番号と完了コードを書き写してください')
     }
   }
 
@@ -432,21 +445,31 @@ function CodePanel({ data, update, onRejected }) {
       <h2>🏅 完了コード</h2>
       <p>番号：<b>{data.sid}</b> <button className="chip-btn" onClick={() => { setInput(data.sid); setEditing(true) }}>番号を訂正する</button></p>
       <input ref={codeRef} className="final-code__value" value={code} readOnly aria-label="完了コード" onFocus={(e) => e.target.select()} />
-      <p className="muted">「提出する」を押すと、<b>番号（{data.sid}）と完了コード</b>の2つを、このサイトのサーバーに送ります。保存されるのは、この2つと提出日時だけです。</p>
-      <div className="check-row">
-        {data.submitted === code ? (
-          <b className="final-code__done" role="status">✓ 提出済みです</b>
-        ) : (
-          <button className="btn btn--primary" onClick={send} disabled={sending}>
-            {sending ? '送信中…' : sendError ? 'もう一度送る' : '提出する'}
+      <label className="final-code__label">
+        感想（書かなくても提出できます）
+        <textarea value={data.comment} onChange={(e) => update(() => ({ comment: e.target.value }))} rows={4} aria-describedby="comment-left" />
+      </label>
+      <p id="comment-left" className={left < 0 ? 'final-code__error' : 'muted'}>
+        {left < 0 ? `${-left} 文字多いので、送れません。${COMMENT_MAX} 文字以内にしてください` : `あと ${left} 文字`}
+      </p>
+      <p className="muted">「提出する」を押すと、<b>番号（{data.sid}）、完了コード、感想（書いた場合）</b>を、このサイトのサーバーに送ります。保存されるのは、この内容と提出日時だけです。名前や連絡先などの個人情報は書かないでください。</p>
+      {submitted && <b className="final-code__done" role="status">✓ 提出済みです{comment !== '' && !commentChanged && '（感想も送りました）'}</b>}
+      {submitted && comment === '' && data.sentComment !== '' && <p className="muted">欄を空にしても、前に送った感想は消えません。</p>}
+      {(!submitted || commentChanged) && (
+        <div className="check-row">
+          <button className="btn btn--primary" onClick={send} disabled={sending || left < 0}>
+            {sending ? '送信中…' : sendError ? 'もう一度送る' : !submitted ? '提出する' : data.sentComment ? '感想を送り直す' : '感想を送る'}
           </button>
-        )}
-      </div>
-      {sendError && data.submitted !== code && (
-        <p className="final-code__error" role="alert">提出できませんでした：{sendError}。何度でもやり直せます。うまくいかないときは、下のコピーでコードを控えて先生に伝えてください。</p>
+        </div>
+      )}
+      {sendError && (!submitted || commentChanged) && (
+        <p className="final-code__error" role="alert">
+          {submitted ? '感想を送れませんでした' : '提出できませんでした'}：{sendError}。何度でもやり直せます。
+          {!submitted && 'うまくいかないときは、番号と完了コードを控えて先生に伝えてください。'}
+        </p>
       )}
       <div className="check-row">
-        <button className="chip-btn" onClick={copy}>コピー（控え用）</button>
+        <button className="chip-btn" onClick={copy}>番号とコードをコピー（控え用）</button>
         <span className="muted" role="status">{copied}</span>
       </div>
     </div>
@@ -468,7 +491,7 @@ function ForgetFinal() {
     <div className="check-row">
       {confirming ? (
         <>
-          <span className="muted">完了コードも消えて、元に戻せません。消しますか？</span>
+          <span className="muted">完了コードと感想も消えて、元に戻せません。消しますか？</span>
           <button className="chip-btn chip-btn--warn" onClick={forget}>消す</button>
           <button className="chip-btn" onClick={() => setConfirming(false)}>やめる</button>
         </>

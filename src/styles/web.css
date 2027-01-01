@@ -609,6 +609,7 @@ pre, code, textarea, input, .code, .ed, .console { word-break: normal; line-brea
 .final-code__label { display: flex; flex-direction: column; gap: 6px; }
 .final-code input { width: 100%; max-width: 420px; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--border-2); background: var(--surface); }
 .final-code .final-code__value { font-family: var(--font-mono); font-size: 22px; font-weight: 700; }
+.final-code textarea { width: 100%; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--border-2); background: var(--surface); font: inherit; color: inherit; resize: vertical; }
 .final-code__error { color: #dc2626; }
 .final-code__done { color: var(--green); }
 .final-link { text-decoration: underline; margin-right: 6px; }
